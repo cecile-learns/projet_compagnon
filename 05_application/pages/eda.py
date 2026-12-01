@@ -196,7 +196,7 @@ VENTES_RETENUES = 9_680_495       # rapport, partie 2 : ventes de logements rete
 SCENES = [
     ("1 · Quand", "Que s'est-il passé depuis 2015 ?"),
     ("2 · Où", "Où les prix sont-ils élevés ?"),
-    ("3 · Le changement", "Le territoire dit-il comment les prix changent ?"),
+    ("3 · Comment", "Le territoire dit-il comment les prix changent ?"),
     ("4 · Ce que cela impose", "Qu'est-ce que cela change pour la prévision ?"),
 ]
 
@@ -267,7 +267,7 @@ CONCLUSIONS = [
     "Un marché qui change",
     "Le territoire fixe le niveau",
     "Le changement est le défi",
-    "Trois choix de modélisation",
+    "Ce que cela impose",
 ]
 
 
@@ -326,11 +326,11 @@ def bloc_sources(t):
 
 
 def entree_donnees(t):
-    """Ouverture de l'histoire : ce que sont les données, en une ligne, avec le détail replié."""
-    st.caption("**Les données** : " + fr(VENTES_RETENUES) + " ventes de logements retenues (DVF+), " + fr(t["sous_bassin_de_vie"].nunique())
-               + " sous-bassins de vie, " + str(int(t["annee"].min())) + " à " + str(int(t["annee"].max()))
-               + ", décrits par sept autres sources. Limites : ventes réalisées seulement, sources en partie masquées, années différentes.")
-    with st.expander("Sources et limites"):
+    """Détail des données, replié en bas de la première scène : le graphique s'affiche en premier."""
+    with st.expander("Les données et leurs limites"):
+        st.write(fr(VENTES_RETENUES) + " ventes de logements retenues (DVF+), " + fr(t["sous_bassin_de_vie"].nunique())
+                 + " sous-bassins de vie, " + str(int(t["annee"].min())) + " à " + str(int(t["annee"].max()))
+                 + ", décrits par sept autres sources.")
         bloc_sources(t)
 
 
@@ -340,7 +340,6 @@ def scene_quand(t):
     v = {s: prix[prix["serie"] == s]["indice"].iloc[-1] - 100 for s in ["Appartements", "Maisons"]}
     pic_v = int(ventes.loc[ventes["indice"].idxmax(), "annee"])
     pic_p = int(prix.groupby("annee")["indice"].mean().idxmax())
-    entree_donnees(t)
     cle("De " + str(debut) + " à " + str(fin) + ", les prix gagnent " + signe(v["Appartements"]) + " % (appartements) et "
         + signe(v["Maisons"]) + " % (maisons) : stables, puis en hausse, puis en repli.")
     echelle_x = alt.Scale(domain=[debut - 0.2, fin + 2.6], nice=False)
@@ -374,6 +373,7 @@ def scene_quand(t):
     st.caption("Les ventes atteignent leur sommet en " + str(pic_v) + ", les prix en " + str(pic_p) + " : les ventes reculent avant les prix.")
     donc("le passé récent ne suffit pas à prévoir : le marché a changé de régime. Reste à savoir ce qui distingue un territoire d'un autre.")
     st.caption("Source : DVF+. Prix de l'année : moyenne des prix des sous-bassins (au moins 20 ventes), pondérée par leurs ventes.")
+    entree_donnees(t)
 
 
 def scene_ou(t):
@@ -398,8 +398,10 @@ def scene_ou(t):
                 barres_classement(par_dep.tail(5).iloc[::-1], "Les 5 moins chers")
                 if not paris.empty:
                     st.caption("Bassin de vie de Paris : " + fr(float(paris["prix"].iloc[0])) + " €/m²")
-    st.caption("Prix médian au m² des sous-bassins de chaque département, six classes de même effectif, de la plus claire à la plus foncée. "
-               "Gris sur la carte : moins de 3 sous-bassins d'au moins 20 ventes, ou Alsace-Moselle (absente de DVF+).")
+    st.caption("Prix médian au m² par département, en six classes de même effectif. "
+               "**Gris : Alsace-Moselle, absente de DVF+**, ou départements aux données insuffisantes.",
+               help="Données insuffisantes : moins de 3 sous-bassins de vie d'au moins 20 ventes. "
+                    "Chaque département est résumé par la médiane des prix de ses sous-bassins de vie.")
     donc("décrire les territoires (niveau de vie, délinquance, équipements, parc de logements, emploi) dit où les prix sont élevés. Dit-il aussi comment ils changent ?")
     st.caption("Source : DVF+.")
 
@@ -444,8 +446,9 @@ def scene_changement(t):
     lien = c_a if c_a == c_m else c_a + " et " + c_m
     mini = fr(correlation_minimale(t), 2)
     annees = sorted(t["annee"].unique())
-    cle("Le niveau est connu d'avance (corrélation d'au moins " + mini + " d'une année à la suivante, depuis " + str(int(annees[1])) + ") : le vrai défi est le changement, de "
-        + signe(mediane["Appartements"], 1) + " % en médiane en " + str(annee) + " pour les appartements.")
+    cle("Le niveau est connu d'avance : le défi est le changement, c'est-à-dire l'écart avec le prix de l'an dernier.",
+        "D'une année à la suivante, la corrélation des prix est d'au moins " + mini + " depuis " + str(int(annees[1])) + ". En " + str(annee)
+        + ", le changement est de " + signe(mediane["Appartements"], 1) + " % en médiane pour les appartements.")
     gauche, droite = st.columns(2)
     with gauche:
         borne = [float(d[["avant", "apres"]].min().min()) * 0.9, float(d[["avant", "apres"]].max().max()) * 1.1]
@@ -475,37 +478,37 @@ def scene_impose(t):
     s = seuils[(seuils["annee"] == annee) & (seuils["seuil"] == SEUIL_RETENU) & (seuils["type_bien"] == "appartement")].iloc[0]
     ecartes = 100 - 100 * s["territoires_gardes"] / s["territoires"]
     ventes_ecartees = 100 - 100 * s["ventes_gardees"] / s["ventes"]
-    cle("Trois constats, trois choix de modélisation.")
-    entetes = st.columns([5, 1, 6, 1, 4])
-    entetes[0].caption("CE QUE L'EXPLORATION MONTRE")
-    entetes[2].caption("CE QUE NOUS AVONS CHOISI")
-    entetes[4].caption("OÙ LE VOIR")
+    ecart = {}
+    for type_bien in ["maison", "appartement"]:
+        par_dep, _ = prix_par_departement(t, type_bien, annee)
+        ecart[type_bien] = par_dep.iloc[0]["prix"] / par_dep.iloc[-1]["prix"]
+    mini = fr(correlation_minimale(t), 2)
+    cle("Chaque constat de l'exploration dicte un choix de modélisation.",
+        "Voici, constat par constat, ce que nous en faisons.")
+    entetes = st.columns([6, 1, 7])
+    entetes[0].caption("CE QUE L'EXPLORATION A MONTRÉ")
+    entetes[2].caption("CE QUE NOUS EN FAISONS")
     lignes = [
-        ("Le changement est le vrai défi : le prix de l'an dernier explique presque tout.",
-         "**Une référence naïve** : reconduire le prix de l'an dernier. Le modèle doit faire mieux sur l'écart à N-1.", "naive"),
-        ("Le territoire fixe le niveau du prix.",
-         "**Le sous-bassin de vie** comme maille, avec un seuil de " + str(SEUIL_RETENU) + " ventes par année et par type de bien : il écarte **"
-         + fr(ecartes, 1) + " %** des sous-bassins d'appartements, mais seulement **" + fr(ventes_ecartees, 1) + " %** des ventes.", "rapport"),
-        ("Le marché a changé de régime : le passé récent ne suffit pas.",
-         "**Un modèle par vente**, qui apprend avec le contexte du marché et du territoire.", "modele"),
+        ("**1. Le prix de l'an dernier explique presque tout.** D'une année à la suivante, la corrélation des prix est d'au moins " + mini + ".",
+         "**Nous prenons une référence simple à battre** : prévoir que le prix reste celui de l'an dernier. "
+         "Le modèle n'a de valeur que s'il prévoit mieux l'écart avec le prix de l'an dernier."),
+        ("**2. Le territoire fixe le niveau du prix.** En " + str(annee) + ", l'écart entre départements va jusqu'à ×\u00a0" + fr(ecart["maison"], 1)
+         + " pour les maisons et ×\u00a0" + fr(ecart["appartement"], 1) + " pour les appartements.",
+         "**Nous travaillons au sous-bassin de vie**, avec un seuil de " + str(SEUIL_RETENU) + " ventes par année et par type de bien, pour que chaque prix repose sur assez de ventes. "
+         "Ce seuil écarte " + fr(ecartes, 1) + " % des sous-bassins d'appartements, mais seulement " + fr(ventes_ecartees, 1) + " % des ventes."),
+        ("**3. Le marché a changé de régime.** Les ventes reculent avant les prix, et les taux de crédit passent de " + TAUX_RAPPORT[0][2] + " fin " + str(TAUX_RAPPORT[0][0])
+         + " à " + TAUX_RAPPORT[1][2].replace("> ", "plus de ") + " fin " + str(TAUX_RAPPORT[1][0]) + ".",
+         "**Nous prédisons chaque vente** en tenant compte du contexte du marché (taux, volume de ventes) et du territoire, et pas seulement de l'historique des prix."),
     ]
-    for constat, choix, lien in lignes:
+    for constat, choix in lignes:
         with st.container(border=True):
-            c = st.columns([5, 1, 6, 1, 4], vertical_alignment="center")
+            c = st.columns([6, 1, 7], vertical_alignment="center")
             c[0].markdown(constat)
             c[1].markdown("→")
             c[2].markdown(choix)
-            c[3].markdown("→")
-            if lien == "naive":
-                c[4].page_link("pages/modelisation.py", label="Voir la modélisation", icon="📈")
-            elif lien == "modele":
-                c[4].page_link("pages/modelisation.py", label="Résultats du modèle", icon="📈")
-                c[4].page_link("pages/outil.py", label="Essayer l'outil", icon="🏠")
-            else:
-                c[4].write("")
-    donc("le modèle améliore la référence naïve de **+6,4 %** et **+7,9 %** sur le test 2025 : le détail est dans Modélisation, "
-         "et l'Outil permet d'estimer un bien.")
-    st.caption("Source : eda_seuil.parquet, année " + str(annee) + ", seuil de " + str(SEUIL_RETENU) + " ventes.")
+    donc("le modèle améliore la référence simple de **+6,4 %** et **+7,9 %** sur le test " + str(annee) + ". Le détail est dans la page Modélisation.")
+    st.page_link("pages/modelisation.py", label="Voir les résultats du modèle", icon="📈")
+    st.caption("Source : DVF+, année " + str(annee) + ", seuil de " + str(SEUIL_RETENU) + " ventes.")
 
 
 def navigation_haut(i):
@@ -537,5 +540,5 @@ def parcours_guide():
         [scene_quand, scene_ou, scene_changement, scene_impose][i](t)
 
 
-entete("Exploration des données", "Un parcours en quatre scènes : quand, où, le changement, ce que cela impose")
+entete("Exploration des données", "Un parcours en quatre scènes : quand, où, comment, ce que cela impose")
 parcours_guide()

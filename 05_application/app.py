@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # 05_application/app.py : point d'entrée de l'application Compagnon Immobilier
 # =============================================================================
 # Lancement (depuis le dossier 05_application, pour que le thème de .streamlit/ soit lu) :  streamlit run app.py
@@ -18,5 +18,6 @@ pages = [
     st.Page("pages/modelisation.py", title="Modélisation", icon="📈"),
     st.Page("pages/outil.py", title="Outil", icon="🏠", default=True),
     st.Page("pages/futurs.py", title="Développements futurs", icon="🧭"),
+    st.Page("pages/livrables.py", title="Livrables", icon="📦"),
 ]
 st.navigation(pages).run()
