@@ -19,6 +19,6 @@ pages = [
     st.Page("pages/modelisation.py", title="Modélisation", icon="📈"),
     st.Page("pages/outil.py", title="Outil", icon="🏠"),
     st.Page("pages/futurs.py", title="Développements futurs", icon="🧭"),
-    st.Page("pages/livrables.py", title="Livrables", icon="📦"),
+    st.Page("pages/conclusion.py", title="Ce qu'il faut retenir", icon="🎯"),
 ]
 st.navigation(pages).run()
